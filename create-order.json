@@ -1,0 +1,11 @@
+{
+  "restaurantId": 1,
+  "addressId": 1,
+  "comment": "Позвоните за 5 минут до приезда",
+  "items": [
+    {
+      "productId": 2,
+      "quantity": 2
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+ktor:
+  application:
+    modules:
+      - com.namnyam.ApplicationKt.module
+  deployment:
+    port: 8080
+
+database:
+  driver: "org.postgresql.Driver"
+  url: "jdbc:postgresql://127.0.0.1:5432/namnyam_db"
+  user: "namnyam_user"
+  password: "namnyam_pass"
+  maxPoolSize: 10
+
+jwt:
+  secret: "namnyam_super_secret_key_2026"
+  issuer: "com.namnyam"
+  audience: "namnyam-users"
+  realm: "NamNyam API"

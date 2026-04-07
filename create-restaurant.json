@@ -1,0 +1,11 @@
+{
+  "name": "NamNyam Pizza",
+  "description": "Пицца, паста и напитки",
+  "address": "Москва, ул. Пушкина, д. 10",
+  "phone": "+79991112233",
+  "cuisineType": "Italian",
+  "imageUrl": "https://example.com/pizza.jpg",
+  "deliveryTimeMin": 45,
+  "deliveryFee": 199.0,
+  "minOrderAmount": 500.0
+}

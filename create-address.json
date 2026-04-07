@@ -1,0 +1,9 @@
+{
+  "title": "Дом",
+  "addressLine": "Москва, ул. Ленина, д. 5",
+  "entrance": "2",
+  "floor": "4",
+  "apartment": "45",
+  "comment": "Домофон не работает",
+  "isDefault": true
+}

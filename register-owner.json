@@ -1,0 +1,7 @@
+{
+  "name": "Пётр Петров",
+  "email": "owner1@example.com",
+  "phone": "+79990000001",
+  "password": "123456",
+  "role": "OWNER"
+}

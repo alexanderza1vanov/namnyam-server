@@ -1,0 +1,11 @@
+{
+  "restaurantId": 1,
+  "categoryId": null,
+  "name": "Пепперони XL",
+  "description": "Большая острая пицца с колбасками пепперони",
+  "price": 749.0,
+  "weightGrams": 700,
+  "ingredients": "Тесто, сыр, томатный соус, пепперони",
+  "imageUrl": "https://example.com/pepperoni-xl.jpg",
+  "isAvailable": true
+}
