@@ -1,6 +1,5 @@
 package com.namnyam.routes
 
-import com.namnyam.domain.dto.CreateRestaurantRequest
 import com.namnyam.domain.dto.RestaurantResponse
 import com.namnyam.domain.dto.UpdateRestaurantRequest
 import com.namnyam.domain.model.Restaurant
@@ -26,40 +25,9 @@ fun Route.restaurantRoutes(
         get("/{id}") {
             val id = call.parameters["id"]?.toLongOrNull()
                 ?: throw IllegalArgumentException("Некорректный id ресторана")
-
             val restaurant = restaurantService.getById(id)
             call.respond(HttpStatusCode.OK, restaurant.toResponse())
         }
-    }
-    put("/my") {
-        val role = call.requireUserRole()
-        check(role == "OWNER") { "Только владелец ресторана может редактировать свой ресторан" }
-
-        val ownerId = call.requireUserId()
-        val request = call.receive<UpdateRestaurantRequest>()
-        val restaurant = restaurantService.updateMyRestaurant(ownerId, request)
-
-        call.respond(HttpStatusCode.OK, restaurant.toResponse())
-    }
-
-    put("/my/open") {
-        val role = call.requireUserRole()
-        check(role == "OWNER") { "Только владелец ресторана может открывать ресторан" }
-
-        val ownerId = call.requireUserId()
-        val restaurant = restaurantService.setOpenState(ownerId, true)
-
-        call.respond(HttpStatusCode.OK, restaurant.toResponse())
-    }
-
-    put("/my/close") {
-        val role = call.requireUserRole()
-        check(role == "OWNER") { "Только владелец ресторана может закрывать ресторан" }
-
-        val ownerId = call.requireUserId()
-        val restaurant = restaurantService.setOpenState(ownerId, false)
-
-        call.respond(HttpStatusCode.OK, restaurant.toResponse())
     }
 
     authenticate("auth-jwt") {
@@ -69,9 +37,8 @@ fun Route.restaurantRoutes(
                 check(role == "OWNER") { "Только владелец ресторана может создать ресторан" }
 
                 val ownerId = call.requireUserId()
-                val request = call.receive<CreateRestaurantRequest>()
+                val request = call.receive<com.namnyam.domain.dto.CreateRestaurantRequest>()
                 val restaurant = restaurantService.create(ownerId, request)
-
                 call.respond(HttpStatusCode.Created, restaurant.toResponse())
             }
 
@@ -81,7 +48,34 @@ fun Route.restaurantRoutes(
 
                 val ownerId = call.requireUserId()
                 val restaurant = restaurantService.getMyRestaurant(ownerId)
+                call.respond(HttpStatusCode.OK, restaurant.toResponse())
+            }
 
+            put("/my") {
+                val role = call.requireUserRole()
+                check(role == "OWNER") { "Только владелец ресторана может редактировать свой ресторан" }
+
+                val ownerId = call.requireUserId()
+                val request = call.receive<UpdateRestaurantRequest>()
+                val restaurant = restaurantService.updateMyRestaurant(ownerId, request)
+                call.respond(HttpStatusCode.OK, restaurant.toResponse())
+            }
+
+            put("/my/open") {
+                val role = call.requireUserRole()
+                check(role == "OWNER") { "Только владелец ресторана может открыть свой ресторан" }
+
+                val ownerId = call.requireUserId()
+                val restaurant = restaurantService.openMyRestaurant(ownerId)
+                call.respond(HttpStatusCode.OK, restaurant.toResponse())
+            }
+
+            put("/my/close") {
+                val role = call.requireUserRole()
+                check(role == "OWNER") { "Только владелец ресторана может закрыть свой ресторан" }
+
+                val ownerId = call.requireUserId()
+                val restaurant = restaurantService.closeMyRestaurant(ownerId)
                 call.respond(HttpStatusCode.OK, restaurant.toResponse())
             }
         }

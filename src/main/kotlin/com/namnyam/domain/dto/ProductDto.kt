@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class CreateProductRequest(
     val restaurantId: Long,
-    val categoryId: Long?,
+    val categoryId: Long? = null,
     val name: String,
     val description: String? = null,
     val price: Double,
@@ -17,7 +17,7 @@ data class CreateProductRequest(
 
 @Serializable
 data class UpdateProductRequest(
-    val categoryId: Long?,
+    val categoryId: Long? = null,
     val name: String,
     val description: String? = null,
     val price: Double,
