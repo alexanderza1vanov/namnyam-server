@@ -4,6 +4,7 @@ import com.namnyam.domain.dto.AssignCourierRequest
 import com.namnyam.domain.dto.CreateOrderRequest
 import com.namnyam.domain.enums.OrderStatus
 import com.namnyam.domain.enums.UserRole
+import com.namnyam.domain.model.DeliveryAddress
 import com.namnyam.domain.model.Order
 import com.namnyam.repository.AddressRepository
 import com.namnyam.repository.OrderRepository
@@ -29,9 +30,7 @@ class OrderService(
         val address = addressRepository.findById(request.addressId)
             ?: throw IllegalArgumentException("Адрес доставки не найден")
 
-        check(address.userId == userId) {
-            "Нельзя использовать чужой адрес доставки"
-        }
+        check(address.userId == userId) { "Нельзя использовать чужой адрес доставки" }
 
         val orderItems = request.items.map { itemRequest ->
             require(itemRequest.quantity > 0) { "Количество товара должно быть больше 0" }
@@ -58,10 +57,7 @@ class OrderService(
             )
         }
 
-        val itemsTotal = orderItems.fold(BigDecimal.ZERO) { acc, item ->
-            acc + item.totalPrice
-        }
-
+        val itemsTotal = orderItems.fold(BigDecimal.ZERO) { acc, item -> acc + item.totalPrice }
         val finalTotal = itemsTotal + restaurant.deliveryFee
 
         return orderRepository.createOrder(
@@ -83,9 +79,7 @@ class OrderService(
         val order = orderRepository.findById(orderId)
             ?: throw IllegalArgumentException("Заказ не найден")
 
-        check(order.userId == userId) {
-            "Нельзя просматривать чужой заказ"
-        }
+        check(order.userId == userId) { "Нельзя просматривать чужой заказ" }
 
         return order
     }
@@ -104,15 +98,14 @@ class OrderService(
         val order = orderRepository.findById(orderId)
             ?: throw IllegalArgumentException("Заказ не найден")
 
-        check(order.restaurantId == restaurant.id) {
-            "Нельзя просматривать чужой заказ"
-        }
+        check(order.restaurantId == restaurant.id) { "Нельзя просматривать чужой заказ" }
 
         return order
     }
 
     fun ownerConfirm(ownerId: Long, orderId: Long): Order {
         val order = getRestaurantOrderById(ownerId, orderId)
+
         check(order.status == OrderStatus.CREATED) {
             "Подтвердить можно только заказ в статусе CREATED"
         }
@@ -126,6 +119,7 @@ class OrderService(
 
     fun ownerStartCooking(ownerId: Long, orderId: Long): Order {
         val order = getRestaurantOrderById(ownerId, orderId)
+
         check(order.status == OrderStatus.CONFIRMED) {
             "Готовить можно только заказ в статусе CONFIRMED"
         }
@@ -139,6 +133,7 @@ class OrderService(
 
     fun ownerReady(ownerId: Long, orderId: Long): Order {
         val order = getRestaurantOrderById(ownerId, orderId)
+
         check(order.status == OrderStatus.COOKING) {
             "В READY_FOR_DELIVERY можно перевести только заказ в статусе COOKING"
         }
@@ -152,6 +147,7 @@ class OrderService(
 
     fun ownerCancel(ownerId: Long, orderId: Long): Order {
         val order = getRestaurantOrderById(ownerId, orderId)
+
         check(order.status !in setOf(OrderStatus.DELIVERED, OrderStatus.CANCELED)) {
             "Этот заказ уже нельзя отменить"
         }
@@ -165,6 +161,7 @@ class OrderService(
 
     fun ownerAssignCourier(ownerId: Long, orderId: Long, request: AssignCourierRequest): Order {
         val order = getRestaurantOrderById(ownerId, orderId)
+
         check(order.status == OrderStatus.READY_FOR_DELIVERY) {
             "Назначить курьера можно только заказу в статусе READY_FOR_DELIVERY"
         }
@@ -183,6 +180,10 @@ class OrderService(
             ?: throw IllegalStateException("Заказ не найден после обновления")
     }
 
+    fun getAvailableCourierOrders(): List<Order> {
+        return orderRepository.findAvailableForCourier()
+    }
+
     fun getCourierOrders(courierId: Long): List<Order> {
         return orderRepository.findByCourierId(courierId)
     }
@@ -198,8 +199,35 @@ class OrderService(
         return order
     }
 
+    fun courierTakeOrder(courierId: Long, orderId: Long): Order {
+        val courier = userRepository.findById(courierId)
+            ?: throw IllegalArgumentException("Курьер не найден")
+
+        check(courier.role == UserRole.COURIER) {
+            "Пользователь не является курьером"
+        }
+
+        val order = orderRepository.findById(orderId)
+            ?: throw IllegalArgumentException("Заказ не найден")
+
+        check(order.status == OrderStatus.READY_FOR_DELIVERY) {
+            "Взять можно только заказ в статусе READY_FOR_DELIVERY"
+        }
+
+        check(order.courierId == null) {
+            "Этот заказ уже взял другой курьер"
+        }
+
+        val updated = orderRepository.takeForCourier(orderId, courierId)
+        check(updated) { "Не удалось взять заказ" }
+
+        return orderRepository.findById(orderId)
+            ?: throw IllegalStateException("Заказ не найден после обновления")
+    }
+
     fun courierPickedUp(courierId: Long, orderId: Long): Order {
         val order = getCourierOrderById(courierId, orderId)
+
         check(order.status == OrderStatus.ASSIGNED_TO_COURIER) {
             "В PICKED_UP можно перевести только заказ в статусе ASSIGNED_TO_COURIER"
         }
@@ -213,6 +241,7 @@ class OrderService(
 
     fun courierOnTheWay(courierId: Long, orderId: Long): Order {
         val order = getCourierOrderById(courierId, orderId)
+
         check(order.status == OrderStatus.PICKED_UP) {
             "В ON_THE_WAY можно перевести только заказ в статусе PICKED_UP"
         }
@@ -226,6 +255,7 @@ class OrderService(
 
     fun courierDelivered(courierId: Long, orderId: Long): Order {
         val order = getCourierOrderById(courierId, orderId)
+
         check(order.status == OrderStatus.ON_THE_WAY) {
             "В DELIVERED можно перевести только заказ в статусе ON_THE_WAY"
         }
@@ -239,7 +269,12 @@ class OrderService(
 
     fun courierFailed(courierId: Long, orderId: Long): Order {
         val order = getCourierOrderById(courierId, orderId)
-        check(order.status in setOf(OrderStatus.ASSIGNED_TO_COURIER, OrderStatus.PICKED_UP, OrderStatus.ON_THE_WAY)) {
+
+        check(order.status in setOf(
+            OrderStatus.ASSIGNED_TO_COURIER,
+            OrderStatus.PICKED_UP,
+            OrderStatus.ON_THE_WAY
+        )) {
             "В FAILED_DELIVERY можно перевести только заказ, который находится в доставке"
         }
 
@@ -250,15 +285,13 @@ class OrderService(
             ?: throw IllegalStateException("Заказ не найден после обновления")
     }
 
-    private fun buildDeliveryAddressSnapshot(address: com.namnyam.domain.model.DeliveryAddress): String {
+    private fun buildDeliveryAddressSnapshot(address: DeliveryAddress): String {
         val parts = mutableListOf<String>()
-
         parts += address.addressLine
         address.entrance?.takeIf { it.isNotBlank() }?.let { parts += "подъезд $it" }
         address.floor?.takeIf { it.isNotBlank() }?.let { parts += "этаж $it" }
         address.apartment?.takeIf { it.isNotBlank() }?.let { parts += "кв. $it" }
         address.comment?.takeIf { it.isNotBlank() }?.let { parts += it }
-
         return parts.joinToString(", ")
     }
 }

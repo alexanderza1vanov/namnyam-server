@@ -36,6 +36,8 @@ data class OrderResponse(
     val id: Long,
     val userId: Long,
     val restaurantId: Long,
+    val restaurantName: String,
+    val restaurantAddress: String,
     val courierId: Long?,
     val status: String,
     val deliveryAddress: String,

@@ -127,6 +127,26 @@ class OrderRepository {
         }
     }
 
+    fun findAvailableForCourier(): List<Order> {
+        return transaction {
+            val orderRows = OrdersTable
+                .selectAll()
+                .filter {
+                    it[OrdersTable.status] == OrderStatus.READY_FOR_DELIVERY.name &&
+                            it[OrdersTable.courierId] == null
+                }
+                .sortedByDescending { it[OrdersTable.id] }
+
+            val items = OrderItemsTable.selectAll().map(::toOrderItem)
+
+            orderRows.map { row ->
+                val orderId = row[OrdersTable.id]
+                val orderItems = items.filter { it.orderId == orderId }
+                toOrder(row, orderItems)
+            }
+        }
+    }
+
     fun findById(orderId: Long): Order? {
         return transaction {
             val row = OrdersTable
@@ -158,6 +178,31 @@ class OrderRepository {
         val now = Instant.now()
 
         return transaction {
+            OrdersTable.update({ OrdersTable.id eq orderId }) {
+                it[OrdersTable.courierId] = courierId
+                it[OrdersTable.status] = OrderStatus.ASSIGNED_TO_COURIER.name
+                it[OrdersTable.updatedAt] = now
+            } > 0
+        }
+    }
+
+    fun takeForCourier(orderId: Long, courierId: Long): Boolean {
+        val now = Instant.now()
+
+        return transaction {
+            val currentOrder = OrdersTable
+                .selectAll()
+                .singleOrNull { it[OrdersTable.id] == orderId }
+                ?: return@transaction false
+
+            val isAvailable =
+                currentOrder[OrdersTable.status] == OrderStatus.READY_FOR_DELIVERY.name &&
+                        currentOrder[OrdersTable.courierId] == null
+
+            if (!isAvailable) {
+                return@transaction false
+            }
+
             OrdersTable.update({ OrdersTable.id eq orderId }) {
                 it[OrdersTable.courierId] = courierId
                 it[OrdersTable.status] = OrderStatus.ASSIGNED_TO_COURIER.name
