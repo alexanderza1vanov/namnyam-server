@@ -1,6 +1,7 @@
 package com.namnyam.service
 
 import com.namnyam.domain.dto.CreateRestaurantRequest
+import com.namnyam.domain.dto.UpdateRestaurantRequest
 import com.namnyam.domain.model.Restaurant
 import com.namnyam.repository.RestaurantRepository
 import java.math.BigDecimal
@@ -22,6 +23,9 @@ class RestaurantService(
         return restaurantRepository.findByOwnerId(ownerId)
             ?: throw IllegalArgumentException("У владельца ещё нет ресторана")
     }
+    fun updateMyRestaurant(ownerId: Long, request: UpdateRestaurantRequest): Restaurant {}
+
+    fun setOpenState(ownerId: Long, isOpen: Boolean): Restaurant {}
 
     fun create(ownerId: Long, request: CreateRestaurantRequest): Restaurant {
         require(request.name.isNotBlank()) { "Название ресторана не должно быть пустым" }
