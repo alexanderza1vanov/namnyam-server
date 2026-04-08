@@ -6,19 +6,30 @@ import com.namnyam.domain.dto.UpdateAddressRequest
 import com.namnyam.domain.model.DeliveryAddress
 import com.namnyam.service.AddressService
 import com.namnyam.utils.requireUserId
-import io.ktor.http.*
-import io.ktor.server.application.*
-import io.ktor.server.auth.*
-import io.ktor.server.request.*
-import io.ktor.server.response.*
-import io.ktor.server.routing.*
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.auth.authenticate
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.put
+import io.ktor.server.routing.route
 
 fun Route.addressRoutes(
     addressService: AddressService = AddressService()
 ) {
     authenticate("auth-jwt") {
         route("/addresses") {
+
             get {
+                val userId = call.requireUserId()
+                val addresses = addressService.getMyAddresses(userId).map { it.toResponse() }
+                call.respond(HttpStatusCode.OK, addresses)
+            }
+
+            get("/my") {
                 val userId = call.requireUserId()
                 val addresses = addressService.getMyAddresses(userId).map { it.toResponse() }
                 call.respond(HttpStatusCode.OK, addresses)
